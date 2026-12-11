@@ -1,14 +1,31 @@
 import Phaser from 'phaser';
-import { projectRequirements } from '../data/requirements';
+
+import {
+  clientIntro,
+  clientQuestions,
+  type ClientQuestion
+} from '../data/bookingBriefing';
 
 export default class BriefingScene extends Phaser.Scene {
+  private dialogueText!: Phaser.GameObjects.Text;
+  private speakerText!: Phaser.GameObjects.Text;
+  private continueButton!: Phaser.GameObjects.Text;
+
+  private questionContainer!: Phaser.GameObjects.Container;
+
+  private introIndex = 0;
+  private currentQuestion: ClientQuestion | null = null;
+
+  private isTyping = false;
+  private typingTimer?: Phaser.Time.TimerEvent;
+
   constructor() {
     super({ key: 'BriefingScene' });
   }
 
   create(): void {
-    // Полупрозрачный фон
-    const overlay = this.add.rectangle(
+    // Затемнение офиса
+    this.add.rectangle(
       400,
       300,
       800,
@@ -17,108 +34,294 @@ export default class BriefingScene extends Phaser.Scene {
       0.8
     );
 
-    overlay.setInteractive();
-
-    // Модальное окно
+    // Основное окно
     this.add.rectangle(
       400,
       300,
-      700,
-      450,
-      0x3a3a3a
+      720,
+      500,
+      0x2f2f2f
     ).setStrokeStyle(2, 0xffffff);
 
-    // === КЛИЕНТ (слева) ===
-    const clientFace = this.add.circle(
+    // Имя заказчика
+    this.speakerText = this.add.text(
       180,
-      200,
-      40,
-      0xffa500
-    );
-
-    clientFace.setStrokeStyle(2, 0xffffff);
-
-    this.add.text(180, 260, 'Ваня', {
-      fontSize: '16px',
-      color: '#ffffff',
-      fontFamily: 'monospace'
-    }).setOrigin(0.5);
-
-    this.add.text(180, 280, 'Заказчик', {
-      fontSize: '12px',
-      color: '#aaaaaa',
-      fontFamily: 'monospace'
-    }).setOrigin(0.5);
-
-    // === МОНОЛОГ ===
-    const monolog = [
-      '"Кошелёк. Быстро. Дёшево."',
-      '"Чтобы не падало."',
-      '"Через 8 недель инвесторам."',
-      '"Если упадёт — вы платите."'
-    ];
-
-    monolog.forEach((line, i) => {
-      this.add.text(180, 320 + i * 18, line, {
-        fontSize: '12px',
-        color: '#cccccc',
+      110,
+      'Ваня',
+      {
+        fontSize: '20px',
+        color: '#ffffff',
         fontFamily: 'monospace',
-        align: 'center'
-      }).setOrigin(0.5);
-    });
-
-    // === БРИФИНГ (справа) ===
-    this.add.text(500, 140, 'ТРЕБОВАНИЯ', {
-      fontSize: '20px',
-      color: '#ffffff',
-      fontFamily: 'monospace'
-    }).setOrigin(0.5);
-
-    const requirements = [
-      `RPS: ${projectRequirements.rps.toLocaleString('ru-RU')}`,
-      `Консистентность: ${projectRequirements.consistency}`,
-      `Бюджет: ${projectRequirements.budget}`,
-      `Команда: ${projectRequirements.teamSize} человек`,
-      `Дедлайн: ${projectRequirements.deadlineWeeks} недель`,
-      `Потеря данных: ${projectRequirements.dataLossTolerance}`
-    ];
-
-    requirements.forEach((req, i) => {
-      this.add.text(500, 180 + i * 28, req, {
-        fontSize: '14px',
-        color: '#cccccc',
-        fontFamily: 'monospace'
-      }).setOrigin(0.5);
-    });
-
-    // === КНОПКА "К ПРОЕКТУ" ===
-    const startBg = this.add.rectangle(
-      400,
-      500,
-      180,
-      40,
-      0x4caf50
+        fontStyle: 'bold'
+      }
     );
 
-    startBg.setInteractive({ useHandCursor: true });
-    startBg.setStrokeStyle(2, 0xffffff);
+    // Роль
+    this.add.text(
+      180,
+      140,
+      'Заказчик',
+      {
+        fontSize: '12px',
+        color: '#aaaaaa',
+        fontFamily: 'monospace'
+      }
+    );
 
-    this.add.text(400, 500, 'К ПРОЕКТУ', {
-      fontSize: '14px',
-      color: '#ffffff'
-    }).setOrigin(0.5);
+    // Пока вместо фотографии
+    this.add.circle(
+      120,
+      150,
+      45,
+      0xffa500
+    ).setStrokeStyle(2, 0xffffff);
 
-    startBg.on('pointerover', () => {
-      startBg.setFillStyle(0x66bb6a);
+    // Текст
+    this.dialogueText = this.add.text(
+      180,
+      190,
+      '',
+      {
+        fontSize: '16px',
+        color: '#ffffff',
+        fontFamily: 'monospace',
+        wordWrap: {
+          width: 500
+        },
+        lineSpacing: 8
+      }
+    );
+
+    // Кнопка
+    this.continueButton = this.add.text(
+      650,
+      480,
+      'Продолжить →',
+      {
+        fontSize: '14px',
+        color: '#ffffff',
+        fontFamily: 'monospace'
+      }
+    ).setOrigin(1, 0.5);
+
+    this.continueButton.setInteractive({
+      useHandCursor: true
     });
 
-    startBg.on('pointerout', () => {
-      startBg.setFillStyle(0x4caf50);
+    this.continueButton.on(
+      'pointerdown',
+      () => this.nextIntro()
+    );
+
+    // Контейнер вопросов
+    this.questionContainer =
+      this.add.container(400, 0);
+
+    this.questionContainer.setVisible(false);
+
+    this.startIntro();
+  }
+
+  private startIntro(): void {
+    this.introIndex = 0;
+
+    this.showIntroLine();
+  }
+
+  private showIntroLine(): void {
+    if (this.introIndex >= clientIntro.length) {
+      this.showQuestions();
+      return;
+    }
+
+    const text = clientIntro[this.introIndex];
+
+    this.typeText(text);
+  }
+
+  private nextIntro(): void {
+    if (this.isTyping) {
+      this.typingTimer?.remove();
+
+      this.dialogueText.setText(
+        clientIntro[this.introIndex]
+      );
+
+      this.isTyping = false;
+
+      return;
+    }
+
+    this.introIndex += 1;
+
+    this.showIntroLine();
+  }
+
+  private typeText(text: string): void {
+    this.isTyping = true;
+
+    this.dialogueText.setText('');
+
+    let index = 0;
+
+    this.typingTimer =
+      this.time.addEvent({
+        delay: 25,
+        repeat: text.length - 1,
+
+        callback: () => {
+          index += 1;
+
+          this.dialogueText.setText(
+            text.substring(0, index)
+          );
+
+          if (index >= text.length) {
+            this.isTyping = false;
+          }
+        }
+      });
+  }
+
+  private showQuestions(): void {
+    this.continueButton.setVisible(false);
+
+    this.dialogueText.setText(
+      'Хорошо, теперь задавай вопросы. Я постараюсь рассказать всё, что знаю.'
+    );
+
+    this.questionContainer.setVisible(true);
+
+    clientQuestions.forEach(
+      (question, index) => {
+        this.createQuestionButton(
+          question,
+          index
+        );
+      }
+    );
+  }
+
+  private createQuestionButton(
+    question: ClientQuestion,
+    index: number
+  ): void {
+    const y = 120 + index * 55;
+
+    const background =
+      this.add.rectangle(
+        0,
+        y,
+        600,
+        42,
+        0x444444
+      );
+
+    background.setStrokeStyle(
+      1,
+      0xffffff
+    );
+
+    background.setInteractive({
+      useHandCursor: true
     });
 
-    startBg.on('pointerdown', () => {
-      this.scene.stop('BriefingScene');
-      this.scene.start('ArchitectureScene');
-    });
+    const text = this.add.text(
+      0,
+      y,
+      question.question,
+      {
+        fontSize: '13px',
+        color: '#ffffff',
+        fontFamily: 'monospace',
+        wordWrap: {
+          width: 560
+        },
+        align: 'center'
+      }
+    ).setOrigin(0.5);
+
+    this.questionContainer.add([
+      background,
+      text
+    ]);
+
+    background.on(
+      'pointerover',
+      () => {
+        background.setFillStyle(
+          0x555555
+        );
+      }
+    );
+
+    background.on(
+      'pointerout',
+      () => {
+        background.setFillStyle(
+          0x444444
+        );
+      }
+    );
+
+    background.on(
+      'pointerdown',
+      () => {
+        this.showAnswer(question);
+      }
+    );
+  }
+
+  private showAnswer(
+    question: ClientQuestion
+  ): void {
+    this.currentQuestion = question;
+
+    this.questionContainer.setVisible(false);
+
+    this.continueButton.setVisible(true);
+
+    this.continueButton.setText(
+      'К вопросам →'
+    );
+
+    this.continueButton.removeAllListeners(
+      'pointerdown'
+    );
+
+    this.continueButton.on(
+      'pointerdown',
+      () => {
+        this.showQuestions();
+      }
+    );
+
+    this.typeAnswer(question.answer);
+  }
+
+  private typeAnswer(text: string): void {
+    this.isTyping = true;
+
+    this.dialogueText.setText('');
+
+    let index = 0;
+
+    this.typingTimer =
+      this.time.addEvent({
+        delay: 25,
+        repeat: text.length - 1,
+
+        callback: () => {
+          index += 1;
+
+          this.dialogueText.setText(
+            text.substring(0, index)
+          );
+
+          if (index >= text.length) {
+            this.isTyping = false;
+          }
+        }
+      });
   }
 }

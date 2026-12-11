@@ -1,15 +1,32 @@
 import Phaser from 'phaser';
 
+import DialogueBox from '../components/DialogueBox';
+import { tutorialDialogue } from '../data/tutorialDialogue';
+
 export default class OfficeScene extends Phaser.Scene {
+  private orderButton!: Phaser.GameObjects.Rectangle;
+  private knowledgeButton!: Phaser.GameObjects.Rectangle;
+
+  private tutorial!: DialogueBox;
+
   constructor() {
     super({ key: 'OfficeScene' });
   }
 
-  create(): void {
+  preload(): void {
+    this.load.image(
+      'kadyr',
+      'assets/kadyr.png'
+    );
+  }
 
+  create(): void {
     // === ЛАДА ===
 
-    const ladaContainer = this.add.container(300, 200);
+    const ladaContainer = this.add.container(
+      300,
+      200
+    );
 
     const ladaBody = this.add.rectangle(
       0,
@@ -19,26 +36,40 @@ export default class OfficeScene extends Phaser.Scene {
       0xff69b4
     );
 
-    ladaBody.setInteractive({ useHandCursor: true });
+    ladaBody.setInteractive({
+      useHandCursor: true
+    });
 
-    const ladaName = this.add.text(0, 30, 'Лада', {
-      fontSize: '12px',
-      color: '#ffffff'
-    }).setOrigin(0.5);
+    const ladaName = this.add.text(
+      0,
+      30,
+      'Лада',
+      {
+        fontSize: '12px',
+        color: '#ffffff'
+      }
+    ).setOrigin(0.5);
 
-    ladaContainer.add([ladaBody, ladaName]);
+    ladaContainer.add([
+      ladaBody,
+      ladaName
+    ]);
 
     ladaBody.on('pointerdown', () => {
-      console.log('Лада: Дедлайн через 2 недели! 💅');
+      console.log(
+        'Лада: Дедлайн через 2 недели! 💅'
+      );
     });
 
 
-    // === КНОПКА "ЗАКАЗ" ===
+    // ==========================================
+    // ЗАКАЗ
+    // ==========================================
 
     const buttonX = 650;
     const buttonY = 50;
 
-    const buttonBg = this.add.rectangle(
+    this.orderButton = this.add.rectangle(
       buttonX,
       buttonY,
       140,
@@ -46,62 +77,185 @@ export default class OfficeScene extends Phaser.Scene {
       0x4a4a4a
     );
 
-    buttonBg.setStrokeStyle(2, 0xffffff);
-    buttonBg.setInteractive({ useHandCursor: true });
+    this.orderButton.setStrokeStyle(
+      2,
+      0xffffff
+    );
 
-    this.add.text(buttonX, buttonY, 'ЗАКАЗ', {
-      fontSize: '14px',
-      color: '#ffffff'
-    }).setOrigin(0.5);
-
-    buttonBg.on('pointerover', () => {
-      buttonBg.setStrokeStyle(2, 0xffff00);
+    this.orderButton.setInteractive({
+      useHandCursor: true
     });
 
-    buttonBg.on('pointerout', () => {
-      buttonBg.setStrokeStyle(2, 0xffffff);
-    });
+    this.add.text(
+      buttonX,
+      buttonY,
+      'ЗАКАЗ',
+      {
+        fontSize: '14px',
+        color: '#ffffff'
+      }
+    ).setOrigin(0.5);
 
-    buttonBg.on('pointerdown', () => {
-      this.scene.launch('BriefingScene');
-      this.scene.pause('OfficeScene');
-    });
+    this.orderButton.on(
+      'pointerover',
+      () => {
+        this.orderButton.setStrokeStyle(
+          2,
+          0xffff00
+        );
+      }
+    );
+
+    this.orderButton.on(
+      'pointerout',
+      () => {
+        this.orderButton.setStrokeStyle(
+          2,
+          0xffffff
+        );
+      }
+    );
+
+    this.orderButton.on(
+      'pointerdown',
+      () => {
+        this.scene.launch(
+          'BriefingScene'
+        );
+
+        this.scene.pause(
+          'OfficeScene'
+        );
+      }
+    );
 
 
-    // === КНОПКА "БАЗА ЗНАНИЙ" ===
+    // ==========================================
+    // БАЗА ЗНАНИЙ
+    // ==========================================
 
     const knowledgeX = 650;
     const knowledgeY = 120;
 
-    const knowledgeBg = this.add.rectangle(
-      knowledgeX,
-      knowledgeY,
-      140,
-      40,
-      0x2196f3
+    this.knowledgeButton =
+      this.add.rectangle(
+        knowledgeX,
+        knowledgeY,
+        140,
+        40,
+        0x2196f3
+      );
+
+    this.knowledgeButton.setStrokeStyle(
+      2,
+      0xffffff
     );
 
-    knowledgeBg.setStrokeStyle(2, 0xffffff);
-    knowledgeBg.setInteractive({ useHandCursor: true });
-
-    this.add.text(knowledgeX, knowledgeY, 'БАЗА ЗНАНИЙ', {
-      fontSize: '12px',
-      color: '#ffffff'
-    }).setOrigin(0.5);
-
-    knowledgeBg.on('pointerover', () => {
-      knowledgeBg.setStrokeStyle(2, 0xffff00);
+    this.knowledgeButton.setInteractive({
+      useHandCursor: true
     });
 
-    knowledgeBg.on('pointerout', () => {
-      knowledgeBg.setStrokeStyle(2, 0xffffff);
-    });
+    this.add.text(
+      knowledgeX,
+      knowledgeY,
+      'БАЗА ЗНАНИЙ',
+      {
+        fontSize: '12px',
+        color: '#ffffff'
+      }
+    ).setOrigin(0.5);
 
-    knowledgeBg.on('pointerdown', () => {
-      this.scene.launch('KnowledgeScene');
-      this.scene.pause('OfficeScene');
-    });
+    this.knowledgeButton.on(
+      'pointerover',
+      () => {
+        this.knowledgeButton.setStrokeStyle(
+          2,
+          0xffff00
+        );
+      }
+    );
 
+    this.knowledgeButton.on(
+      'pointerout',
+      () => {
+        this.knowledgeButton.setStrokeStyle(
+          2,
+          0xffffff
+        );
+      }
+    );
+
+    this.knowledgeButton.on(
+      'pointerdown',
+      () => {
+        this.scene.launch(
+          'KnowledgeScene'
+        );
+
+        this.scene.pause(
+          'OfficeScene'
+        );
+      }
+    );
+
+
+    // ==========================================
+    // TUTORIAL КАДЫРА
+    // ==========================================
+
+    this.tutorial = new DialogueBox(
+      this,
+      {
+        x: 400,
+        y: 430,
+        width: 720,
+        height: 250,
+        portraitKey: 'kadyr',
+        typingSpeed: 25
+      }
+    );
+
+    this.tutorial.setHighlightButtons(
+      this.orderButton,
+      this.knowledgeButton
+    );
+
+    this.tutorial.start(
+      tutorialDialogue
+    );
+
+    // Когда tutorial закончился
+    this.events.once(
+      'tutorial-complete',
+      () => {
+        this.showFirstOrderNotification();
+      }
+    );
+  }
+
+
+  // ==========================================
+  // ПЕРВЫЙ ЗАКАЗ
+  // ==========================================
+
+  private showFirstOrderNotification(): void {
+    this.add.text(
+      650,
+      20,
+      '🔔',
+      {
+        fontSize: '20px'
+      }
+    ).setOrigin(0.5);
+
+    this.tweens.add({
+      targets: this.orderButton,
+      scaleX: 1.08,
+      scaleY: 1.08,
+      duration: 500,
+      yoyo: true,
+      repeat: 2
+    });
   }
 }
 
